@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>CSP AI Solver</title>
+    <style>
+      :root {
+        --bg0: #070717;
+        --bg1: #0b1030;
+        --card: rgba(255, 255, 255, 0.06);
+        --card2: rgba(255, 255, 255, 0.08);
+        --text: rgba(255, 255, 255, 0.92);
+        --muted: rgba(255, 255, 255, 0.7);
+        --border: rgba(255, 255, 255, 0.14);
+        --shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+        --accent: #7c5cff;
+        --accent2: #00e0ff;
+        --danger: #ff4d6d;
+        --ok: #2ecc71;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji",
+          "Segoe UI Emoji";
+        color: var(--text);
+        background: radial-gradient(1200px 700px at 20% 0%, rgba(124, 92, 255, 0.35), transparent 55%),
+          radial-gradient(900px 600px at 80% 20%, rgba(0, 224, 255, 0.25), transparent 50%), linear-gradient(180deg, var(--bg0), var(--bg1));
+        min-height: 100vh;
+      }
+      .wrap {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 26px 18px 42px;
+      }
+      .hero {
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+        align-items: flex-start;
+        margin-bottom: 16px;
+      }
+      .title h1 {
+        margin: 0 0 6px;
+        font-size: 28px;
+        letter-spacing: 0.2px;
+      }
+      .title p {
+        margin: 0;
+        color: var(--muted);
+        max-width: 720px;
+        line-height: 1.35;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 420px 1fr;
+        gap: 14px;
+        margin-top: 14px;
+      }
+      @media (max-width: 980px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        padding: 16px;
+      }
+      .card h2 {
+        margin: 0 0 10px;
+        font-size: 16px;
+        letter-spacing: 0.3px;
+      }
+      .controls {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin: 12px 0 10px;
+      }
+      label {
+        display: inline-flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      select, button, input[type="number"] {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: var(--text);
+        padding: 10px 12px;
+        border-radius: 12px;
+        outline: none;
+      }
+      select {
+        background: rgba(255, 255, 255, 0.06);
+        color: white;
+      }
+      select option {
+        background: #1e1e3f;   /* dark dropdown */
+        color: white;
+      }
+      button {
+        cursor: pointer;
+        transition: transform 0.06s ease, border-color 0.12s ease, background 0.12s ease;
+      }
+      button:hover {
+        border-color: rgba(124, 92, 255, 0.5);
+        background: rgba(124, 92, 255, 0.18);
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      .btn-primary {
+        background: linear-gradient(135deg, rgba(124, 92, 255, 0.45), rgba(0, 224, 255, 0.22));
+        border-color: rgba(124, 92, 255, 0.55);
+      }
+      .btn-danger {
+        background: rgba(255, 77, 109, 0.12);
+        border-color: rgba(255, 77, 109, 0.45);
+      }
+
+      .row {
+        display: flex;
+        gap: 14px;
+        align-items: stretch;
+      }
+      .row > .card {
+        flex: 1;
+      }
+      .visWrap {
+        padding: 10px;
+        border-radius: 14px;
+        background: rgba(0, 0, 0, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        min-height: 420px;
+      }
+
+      .statusLine {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin-top: 10px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        border: 1px solid rgba(255,255,255,0.12);
+        background: rgba(255,255,255,0.04);
+      }
+      .pill {
+        font-size: 12px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: rgba(124, 92, 255, 0.18);
+        border: 1px solid rgba(124, 92, 255, 0.35);
+      }
+      .pill.ok {
+        background: rgba(46, 204, 113, 0.15);
+        border-color: rgba(46, 204, 113, 0.35);
+      }
+      .pill.bad {
+        background: rgba(255, 77, 109, 0.13);
+        border-color: rgba(255, 77, 109, 0.35);
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.4;
+      }
+
+      .constraints {
+        margin-top: 12px;
+      }
+      .constraints pre {
+        margin: 0;
+        white-space: pre-wrap;
+        font-size: 13px;
+        color: rgba(255,255,255,0.85);
+        line-height: 1.35;
+      }
+
+      .steps {
+        margin-top: 10px;
+      }
+      .steps pre {
+        margin: 0;
+        white-space: pre-wrap;
+        font-size: 12.5px;
+        line-height: 1.35;
+        color: rgba(255,255,255,0.86);
+        max-height: 190px;
+        overflow: auto;
+        padding-right: 6px;
+      }
+
+      /* Map visualization */
+      .mapSvg {
+        width: 100%;
+        height: 100%;
+        min-height: 420px;
+      }
+      .region {
+        stroke: rgba(255, 255, 255, 0.38);
+        stroke-width: 2px;
+      }
+      .regionLabel {
+        font-size: 14px;
+        fill: rgba(255, 255, 255, 0.95);
+        font-weight: 700;
+        letter-spacing: 0.2px;
+      }
+
+      /* N-Queens visualization */
+      .board {
+        width: 100%;
+        margin: 0 auto;
+        max-width: 520px;
+        display: grid;
+        gap: 0;
+        border-radius: 14px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+      .cell {
+        aspect-ratio: 1 / 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 26px;
+        user-select: none;
+      }
+      .cell.dark {
+        background: rgba(30, 30, 70, 0.95);
+      }
+      .cell.light {
+        background: rgba(220, 220, 255, 0.12);
+      }
+      .queen {
+        filter: drop-shadow(0 10px 14px rgba(0,0,0,0.45));
+        transform: translateY(-1px);
+      }
+
+      /* Sudoku visualization */
+      .sudokuBoard {
+        width: 100%;
+        max-width: 520px;
+        margin: 0 auto;
+        display: grid;
+        border-radius: 14px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+      .sudokuCell {
+        aspect-ratio: 1 / 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 26px;
+        user-select: none;
+        border-right: 1px solid rgba(255,255,255,0.08);
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+        background: rgba(255,255,255,0.03);
+        color: rgba(255,255,255,0.92);
+      }
+      .sudokuCell.dark {
+        background: rgba(30, 30, 70, 0.55);
+      }
+      .sudokuCell.given {
+        color: rgba(255, 255, 255, 0.98);
+        font-weight: 800;
+      }
+      .sudokuCell.blockBorder {
+        border-right: 2px solid rgba(124, 92, 255, 0.55) !important;
+        border-bottom: 2px solid rgba(124, 92, 255, 0.55) !important;
+      }
+
+      /* AI solving overlay */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0,0,0,0.55);
+        z-index: 20;
+      }
+      .overlay.show {
+        display: flex;
+      }
+      .overlayCard {
+        width: min(560px, calc(100% - 24px));
+        background: rgba(12, 16, 48, 0.85);
+        border: 1px solid rgba(255,255,255,0.16);
+        border-radius: 18px;
+        box-shadow: 0 25px 90px rgba(0,0,0,0.7);
+        padding: 18px;
+      }
+      .aiLine {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        margin-top: 4px;
+      }
+      .spinner {
+        width: 14px;
+        height: 14px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        animation: pulse 1s infinite ease-in-out;
+      }
+      @keyframes pulse {
+        0% { transform: scale(0.9); opacity: 0.7; }
+        50% { transform: scale(1.35); opacity: 1; }
+        100% { transform: scale(0.9); opacity: 0.7; }
+      }
+      .dots::after {
+        content: "";
+        display: inline-block;
+        width: 4ch;
+      }
+      .dots {
+        font-weight: 700;
+      }
+      .overlayTitle {
+        font-size: 16px;
+        margin: 0 0 8px;
+      }
+
+      .sectionText {
+        color: rgba(255,255,255,0.82);
+        font-size: 13.5px;
+        line-height: 1.45;
+      }
+      .divider {
+        height: 1px;
+        background: rgba(255,255,255,0.12);
+        margin: 14px 0;
+      }
+      .kbd {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        padding: 2px 6px;
+        border-radius: 8px;
+        border: 1px solid rgba(255,255,255,0.14);
+        background: rgba(255,255,255,0.06);
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="hero">
+        <div class="title">
+          <h1>CSP AI Solver</h1>
+          <p>
+            A web app that solves <b>Constraint Satisfaction Problems</b> using <b>backtracking search</b>.
+            Pick a problem, click <b>Solve</b>, and see both the solution and the constraints being respected.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h2>Solver Controls</h2>
+          <div class="controls">
+            <label>
+              Select Problem
+              <select id="problemSelect">
+                <option value="map">Map Coloring</option>
+                <option value="nqueens">N-Queens</option>
+                <option value="sudoku">Sudoku (4x4)</option>
+              </select>
+            </label>
+            <label id="nQueensSizeLabel" style="display:none;">
+              Board Size
+              <select id="nQueensSize">
+                <option value="4">4 x 4</option>
+                <option value="8" selected>8 x 8</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="controls" style="margin-top: 6px;">
+            <button class="btn-primary" id="solveBtn" type="button">Solve</button>
+            <button class="btn-danger" id="resetBtn" type="button">Reset</button>
+          </div>
+
+          <div class="controls" style="margin-top: 6px;">
+            <label style="flex-direction:row; align-items:center; gap:10px;">
+              <input id="animateSteps" type="checkbox" checked />
+              Animate solving steps
+            </label>
+          </div>
+
+          <div class="divider"></div>
+
+          <h2>AI Concept Mapping</h2>
+          <div class="sectionText">
+            <div><span class="kbd">Variables</span> correspond to the problem elements we must decide (regions or queen rows).</div>
+            <div style="margin-top:6px;"><span class="kbd">Domains</span> are the possible values each variable can take (colors or columns).</div>
+            <div style="margin-top:6px;"><span class="kbd">Constraints</span> are the rules that make a partial assignment valid (adjacent regions differ, no diagonal conflicts).</div>
+            <div style="margin-top:6px;"><span class="kbd">Solver</span> acts like an inference engine: it tries values, prunes invalid branches early, and backtracks.</div>
+          </div>
+
+          <div class="divider"></div>
+
+          <h2>CSP & Backtracking (Presentation Text)</h2>
+          <div class="sectionText">
+            <div><b>What is CSP?</b> A Constraint Satisfaction Problem defines variables, domains, and constraints. The goal is to find assignments that satisfy every constraint.</div>
+            <div style="margin-top:8px;"><b>How backtracking works?</b> The solver assigns variables one-by-one, and whenever it detects a constraint violation, it backtracks to try a different value.</div>
+            <div style="margin-top:8px;">
+              <b>Why constraints reduce search fast?</b> Constraints prune large parts of the search space early. Instead of exploring full brute-force permutations,
+              the solver eliminates invalid partial assignments as soon as they become inconsistent.
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Solution & Explainability</h2>
+
+          <div class="visWrap">
+            <div id="mapContainer" style="display:none;">
+              <svg id="mapSvg" class="mapSvg" viewBox="0 0 420 310" xmlns="http://www.w3.org/2000/svg">
+                <!-- Regions injected by JS -->
+              </svg>
+            </div>
+
+            <div id="queensContainer" style="display:none;">
+              <div id="queensMeta" class="muted" style="margin: 0 0 10px;"></div>
+              <div id="board" class="board"></div>
+            </div>
+
+            <div id="sudokuContainer" style="display:none;">
+              <div id="sudokuMeta" class="muted" style="margin: 0 0 10px;"></div>
+              <div id="sudokuBoard" class="sudokuBoard"></div>
+            </div>
+          </div>
+
+          <div class="statusLine" id="statusLine" style="display:none;">
+            <div class="pill" id="statusPill">Status</div>
+            <div class="muted" id="statusText">-</div>
+          </div>
+
+          <div class="constraints">
+            <h2 style="margin: 14px 0 10px; font-size: 15px;">Constraints (Explainable)</h2>
+            <pre id="constraintsPre" class="muted" style="margin-top:0;"></pre>
+          </div>
+
+          <div class="steps">
+            <h2 style="margin: 14px 0 10px; font-size: 15px;">Solving Steps / Node Count</h2>
+            <div class="muted" style="margin-bottom:8px;">
+              Nodes explored: <b id="nodeCount">-</b>
+            </div>
+            <pre id="stepsPre" class="muted"></pre>
+          </div>
+
+          <div class="muted" style="margin-top: 12px;">
+            Tip: To present, click <span class="kbd">Solve</span> and describe how <b>constraints</b> prune branches before the full solution is built.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay">
+      <div class="overlayCard">
+        <div class="overlayTitle">AI is solving… <span class="dots" id="dots">...</span></div>
+        <div class="aiLine">
+          <div class="spinner"></div>
+          <div class="muted">Running backtracking search with constraint checks.</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const problemSelect = document.getElementById('problemSelect');
+      const nQueensSizeLabel = document.getElementById('nQueensSizeLabel');
+      const nQueensSize = document.getElementById('nQueensSize');
+
+      const solveBtn = document.getElementById('solveBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const animateStepsToggle = document.getElementById('animateSteps');
+
+      const overlay = document.getElementById('overlay');
+      const dots = document.getElementById('dots');
+
+      const mapContainer = document.getElementById('mapContainer');
+      const queensContainer = document.getElementById('queensContainer');
+      const sudokuContainer = document.getElementById('sudokuContainer');
+      const mapSvg = document.getElementById('mapSvg');
+      const board = document.getElementById('board');
+      const queensMeta = document.getElementById('queensMeta');
+      const sudokuMeta = document.getElementById('sudokuMeta');
+      const sudokuBoard = document.getElementById('sudokuBoard');
+
+      const statusLine = document.getElementById('statusLine');
+      const statusPill = document.getElementById('statusPill');
+      const statusText = document.getElementById('statusText');
+
+      const constraintsPre = document.getElementById('constraintsPre');
+      const stepsPre = document.getElementById('stepsPre');
+      const nodeCount = document.getElementById('nodeCount');
+
+      const colorHex = {
+        Red: '#ff4d4d',
+        Green: '#2ecc71',
+        Blue: '#3498db',
+        Yellow: '#f1c40f'
+      };
+
+      let dotTimer = null;
+      let animTimer = null;
+
+      function showOverlay(show) {
+        overlay.classList.toggle('show', !!show);
+        if (show) {
+          let t = 0;
+          dots.textContent = '.';
+          if (dotTimer) clearInterval(dotTimer);
+          dotTimer = setInterval(() => {
+            t = (t + 1) % 4;
+            dots.textContent = '.'.repeat(t + 1);
+          }, 350);
+        } else {
+          if (dotTimer) clearInterval(dotTimer);
+          dotTimer = null;
+          dots.textContent = '...';
+        }
+      }
+
+      function resetUI() {
+        if (animTimer) clearTimeout(animTimer);
+        animTimer = null;
+        solveBtn.disabled = false;
+        resetBtn.disabled = false;
+
+        showOverlay(false);
+        statusLine.style.display = 'none';
+        constraintsPre.textContent = '';
+        stepsPre.textContent = '';
+        nodeCount.textContent = '-';
+
+        mapContainer.style.display = 'none';
+        queensContainer.style.display = 'none';
+        sudokuContainer.style.display = 'none';
+        mapSvg.innerHTML = '';
+        board.innerHTML = '';
+        queensMeta.textContent = '';
+        sudokuBoard.innerHTML = '';
+        sudokuMeta.textContent = '';
+      }
+
+      function renderMap(solution, meta) {
+        mapContainer.style.display = 'block';
+        queensContainer.style.display = 'none';
+        sudokuContainer.style.display = 'none';
+        mapSvg.innerHTML = '';
+
+        const layout = meta?.regions_layout || {};
+        const regions = Object.keys(layout);
+
+        // Draw rectangles representing regions.
+        for (const region of regions) {
+          const cfg = layout[region];
+          const fillName = solution?.[region];
+          const fill = fillName ? (colorHex[fillName] || '#7c5cff') : 'rgba(255, 255, 255, 0.06)';
+
+          const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          rect.setAttribute('x', cfg.x);
+          rect.setAttribute('y', cfg.y);
+          rect.setAttribute('width', cfg.w);
+          rect.setAttribute('height', cfg.h);
+          rect.setAttribute('rx', '14');
+          rect.setAttribute('ry', '14');
+          rect.setAttribute('class', 'region');
+          rect.setAttribute('fill', fill);
+
+          const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          label.setAttribute('x', cfg.x + cfg.w / 2);
+          label.setAttribute('y', cfg.y + cfg.h / 2 + 6);
+          label.setAttribute('text-anchor', 'middle');
+          label.setAttribute('class', 'regionLabel');
+          label.textContent = region;
+
+          mapSvg.appendChild(rect);
+          mapSvg.appendChild(label);
+        }
+      }
+
+      function renderQueens(solution, meta) {
+        const n = meta?.n || 8;
+        mapContainer.style.display = 'none';
+        queensContainer.style.display = 'block';
+        sudokuContainer.style.display = 'none';
+        board.innerHTML = '';
+        queensMeta.textContent = `Board is ${n}x${n}. Each row has exactly one queen.`;
+
+        board.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+        board.style.gridTemplateRows = `repeat(${n}, 1fr)`;
+
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            const cell = document.createElement('div');
+            const isDark = (r + c) % 2 === 0;
+            cell.className = 'cell ' + (isDark ? 'dark' : 'light');
+
+            const key = String(r);
+            const queenCol = solution?.[key];
+            if (queenCol !== undefined && Number(queenCol) === c) {
+              cell.innerHTML = '&#9819;';
+              cell.classList.add('queen');
+            }
+            board.appendChild(cell);
+          }
+        }
+      }
+
+      function renderSudoku(solution, meta) {
+        const n = meta?.n || 4;
+        const block = meta?.block || 2;
+        mapContainer.style.display = 'none';
+        queensContainer.style.display = 'none';
+        sudokuContainer.style.display = 'block';
+
+        sudokuBoard.innerHTML = '';
+        sudokuMeta.textContent = `Sudoku (4x4): rows, columns, and 2x2 blocks must contain 1-4 exactly once.`;
+
+        sudokuBoard.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+        sudokuBoard.style.gridTemplateRows = `repeat(${n}, 1fr)`;
+
+        const puzzle = meta?.puzzle || null;
+
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            const cell = document.createElement('div');
+            const isDark = (r + c) % 2 === 0;
+            cell.className = 'sudokuCell ' + (isDark ? 'dark' : '');
+
+            const key = `r${r}c${c}`;
+            const value = solution?.[key];
+            const puzzleVal = puzzle && puzzle[r] ? puzzle[r][c] : 0;
+            // Always render given clues (presentation clarity).
+            if (puzzleVal !== 0) cell.textContent = puzzleVal;
+            else if (value !== undefined) cell.textContent = value;
+
+            if (puzzle && puzzle[r] && puzzle[r][c] !== 0) {
+              cell.classList.add('given');
+            }
+
+            // Thicker borders between 2x2 sub-grids.
+            const isBlockRightBorder = (c === block - 1) || (c === (2 * block - 1));
+            const isBlockBottomBorder = (r === block - 1) || (r === (2 * block - 1));
+            if (isBlockRightBorder || isBlockBottomBorder) {
+              cell.classList.add('blockBorder');
+            }
+
+            sudokuBoard.appendChild(cell);
+          }
+        }
+      }
+
+      function renderCurrent(problem, solution, meta) {
+        if (problem === 'map') return renderMap(solution, meta);
+        if (problem === 'nqueens') return renderQueens(solution, meta);
+        return renderSudoku(solution, meta);
+      }
+
+      function formatConstraints(result) {
+        const lines = [];
+        lines.push('Rules being enforced:');
+        for (const line of (result?.constraints_list || [])) lines.push('• ' + line);
+        if (result?.success && result?.constraints_satisfied) {
+          lines.push('');
+          lines.push('All constraints satisfied');
+        }
+        return lines.join('\\n');
+      }
+
+      function formatSteps(result) {
+        const s = result?.steps || [];
+        if (!s.length) return 'No steps captured.';
+        const lines = [];
+        for (const step of s) {
+          if (step.type === 'assign') {
+            lines.push(`Assign ${step.var} = ${step.value} (partial size: ${step.partial_size})`);
+          } else if (step.type === 'backtrack') {
+            lines.push(`Backtrack: ${step.var} = ${step.value} (partial size: ${step.partial_size})`);
+          }
+        }
+        return lines.join('\\n');
+      }
+
+      async function solve() {
+        resetUI();
+        const problem = problemSelect.value;
+        const n = Number(nQueensSize.value || 8);
+
+        showOverlay(true);
+        statusLine.style.display = 'none';
+        solveBtn.disabled = true;
+        resetBtn.disabled = true;
+
+        try {
+          const res = await fetch('/api/solve', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ problem, n_queens: n })
+          });
+
+          const result = await res.json();
+          showOverlay(false);
+
+          if (!result.success || !result.solution) {
+            statusPill.className = 'pill bad';
+            statusPill.textContent = 'No Solution';
+            statusText.textContent = 'Backtracking explored the search tree without finding a valid assignment.';
+            statusLine.style.display = 'flex';
+            constraintsPre.textContent = formatConstraints(result);
+            stepsPre.textContent = formatSteps(result);
+            nodeCount.textContent = String(result.node_count ?? '-');
+            solveBtn.disabled = false;
+            resetBtn.disabled = false;
+            return;
+          }
+
+          statusPill.className = 'pill ok';
+          statusPill.textContent = 'Solved';
+          statusText.textContent = 'All constraints are consistent with the returned assignment.';
+          statusLine.style.display = 'flex';
+
+          constraintsPre.textContent = formatConstraints(result);
+          stepsPre.textContent = formatSteps(result);
+          nodeCount.textContent = String(result.node_count ?? '-');
+
+          const meta = result.solution_metadata || {};
+
+          const animate = !!animateStepsToggle.checked;
+          const finalSolution = result.solution;
+
+          // Always show final solution; optionally animate intermediate search steps.
+          const doAnimation = animate && Array.isArray(result.steps) && result.steps.length > 0;
+          if (!doAnimation) {
+            renderCurrent(problem, finalSolution, meta);
+            solveBtn.disabled = false;
+            resetBtn.disabled = false;
+            return;
+          }
+
+          // Animate only the first N captured steps to keep the UI responsive.
+          const maxAnimSteps = 180;
+          const animSteps = result.steps.slice(0, maxAnimSteps);
+          const current = {};
+
+          renderCurrent(problem, current, meta);
+
+          const speedMs = 65;
+          let i = 0;
+
+          await new Promise((resolve) => {
+            const tick = () => {
+              if (i >= animSteps.length) {
+                renderCurrent(problem, finalSolution, meta);
+                resolve();
+                return;
+              }
+
+              const step = animSteps[i++];
+              if (step.type === 'assign') {
+                current[step.var] = step.value;
+              } else if (step.type === 'backtrack') {
+                delete current[step.var];
+              }
+
+              renderCurrent(problem, current, meta);
+              animTimer = setTimeout(tick, speedMs);
+            };
+
+            tick();
+          });
+
+          solveBtn.disabled = false;
+          resetBtn.disabled = false;
+        } catch (e) {
+          showOverlay(false);
+          statusPill.className = 'pill bad';
+          statusPill.textContent = 'Error';
+          statusText.textContent = 'Could not reach the backend. Make sure Flask is running.';
+          statusLine.style.display = 'flex';
+          constraintsPre.textContent = '';
+          stepsPre.textContent = '';
+          nodeCount.textContent = '-';
+          solveBtn.disabled = false;
+          resetBtn.disabled = false;
+        }
+      }
+
+      problemSelect.addEventListener('change', () => {
+        const isQueens = problemSelect.value === 'nqueens';
+        nQueensSizeLabel.style.display = isQueens ? 'inline-flex' : 'none';
+      });
+
+      solveBtn.addEventListener('click', solve);
+      resetBtn.addEventListener('click', resetUI);
+
+      // Initialize size selector visibility
+      problemSelect.dispatchEvent(new Event('change'));
+      resetUI();
+    </script>
+  </body>
+</html>
+
